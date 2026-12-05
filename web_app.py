@@ -51,6 +51,7 @@ AVAILABLE_MODS = {
     "paite_punctuation": "Interrogative and quotation vector cues",
 }
 THEMES = {"80s_mechanical": "80s Mechanical"}
+PUBLIC_SUPPORT_EMAIL = "neihguktangval@gmail.com"
 
 app = Flask(__name__)
 REQUIRE_GOOGLE_LOGIN = os.environ.get("PAITE_REQUIRE_GOOGLE_LOGIN", "").lower() in {
@@ -320,6 +321,30 @@ def login():
         app.logger.error("Google sign-in is unavailable because its OAuth client is not configured.")
         return render_template("login.html", oauth_ready=False), 503
     return render_template("login.html", oauth_ready=True)
+
+
+@app.get("/about")
+def about():
+    return render_template(
+        "about.html",
+        support_email=PUBLIC_SUPPORT_EMAIL,
+    )
+
+
+@app.get("/privacy")
+def privacy():
+    return render_template(
+        "privacy.html",
+        support_email=PUBLIC_SUPPORT_EMAIL,
+    )
+
+
+@app.get("/terms")
+def terms():
+    return render_template(
+        "terms.html",
+        support_email=PUBLIC_SUPPORT_EMAIL,
+    )
 
 
 @app.get("/auth/google")

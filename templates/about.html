@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% set title = "About Paite Khuak" %}
+{% block content %}
+<section class="hero-panel policy-content">
+  <p class="eyebrow">ABOUT THE APP</p>
+  <h1>Paite Khuak</h1>
+  <p>Paite Khuak is an experimental Paite-language chat application that generates short replies from a language model built from its available text corpus and the current conversation.</p>
+  <p>Sign in with Google to use a private chat vault. Chat history is encrypted with your vault passphrase before it is saved. When Google Drive is connected, the app syncs encrypted <code>.puel</code> history files to your Drive.</p>
+  <p>The app requests Google profile information for sign-in and Google Drive access for its history files. Read the <a href="{{ url_for('privacy') }}">Privacy Policy</a> and <a href="{{ url_for('terms') }}">Terms of Service</a>.</p>
+  <p><a class="button button-primary" href="{{ url_for('login') }}">Sign in with Google</a></p>
+  <p>Support: <a href="mailto:{{ support_email }}">{{ support_email }}</a></p>
+</section>
+{% endblock %}

@@ -68,6 +68,27 @@ class BrowserAppTests(unittest.TestCase):
         self.assertIn(b'name="puel_file"', response.data)
         self.assertIn(b'name="import_passphrase"', response.data)
 
+    def test_public_oauth_information_pages_do_not_require_sign_in(self):
+        with patch.dict(
+            web_app.app.config,
+            {
+                "REQUIRE_GOOGLE_LOGIN": True,
+                "REQUIRE_GOOGLE_DRIVE": True,
+            },
+        ):
+            about = self.client.get("/about")
+            privacy = self.client.get("/privacy")
+            terms = self.client.get("/terms")
+
+        self.assertEqual(about.status_code, 200)
+        self.assertEqual(privacy.status_code, 200)
+        self.assertEqual(terms.status_code, 200)
+        self.assertIn(b"Sign in with Google", about.data)
+        self.assertIn(b"Google Drive", privacy.data)
+        self.assertIn(b"Google API Services User Data Policy", privacy.data)
+        self.assertIn(b"Terms of Service", terms.data)
+        self.assertIn(web_app.PUBLIC_SUPPORT_EMAIL.encode(), privacy.data)
+
     def test_home_keeps_drive_connect_option_when_oauth_client_is_missing(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             storage = GoogleDriveStorage(

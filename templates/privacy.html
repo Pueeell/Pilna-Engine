@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% set title = "Privacy Policy - Paite Khuak" %}
+{% block content %}
+<article class="panel policy-content">
+  <p class="eyebrow">PAITE KHUAK</p>
+  <h1>Privacy Policy</h1>
+  <p>This policy explains how Paite Khuak handles information when you use the app.</p>
+
+  <h2>Information the app uses</h2>
+  <ul>
+    <li><strong>Google sign-in:</strong> The app receives your Google account identifier and basic profile details, such as your email address and name, to sign you in and keep your account's vault separate. The app does not receive your Google password.</li>
+    <li><strong>Chat content:</strong> Messages and generated replies are processed by the app server to provide the chat service. Your current conversation can influence its replies, but browser chats are not added to a shared training corpus.</li>
+    <li><strong>Google Drive:</strong> If you connect Drive, the app uses Google Drive access to list and sync the app's own encrypted <code>.puel</code> history files. It does not use this permission to browse unrelated Drive files.</li>
+    <li><strong>Vault passphrase:</strong> Your passphrase is used to encrypt and decrypt chat history. It is held in server memory while your vault is unlocked and is not saved in your account or browser session.</li>
+  </ul>
+
+  <h2>How information is used and shared</h2>
+  <p>Account details are used for authentication and account separation. Chat content is used to generate replies and save your history. Google APIs are used only to provide sign-in and the Drive features you authorize. The app does not sell Google user data, use it for advertising, or use it to train a general-purpose AI model.</p>
+  <p>The app runs on Render, which processes requests and may temporarily store working files needed to operate the service. Google processes information according to its own terms and privacy policy when you use Google sign-in or Drive.</p>
+
+  <h2>Storage and security</h2>
+  <p>Chat history is encrypted as a <code>.puel</code> file with AES-256-GCM and a key derived from your passphrase before it is written to app storage or uploaded to Drive. The app must decrypt history in server memory when you unlock it to display chats and generate replies; this is not zero-knowledge encryption. Google Drive receives encrypted history files, not plaintext chat documents.</p>
+  <p>Google sign-in details are kept in a signed browser session. Drive authorization tokens are stored in restricted server-side files so the app can sync your history. Render's filesystem is temporary and may be cleared when the service restarts or redeploys. The app does not guarantee permanent server-side storage.</p>
+
+  <h2>Your choices and retention</h2>
+  <p>You can stop using the app, revoke its Google access from your Google Account settings, and delete the app's history files from Google Drive. Revoking access does not itself delete files already stored in Drive. Keep your vault passphrase safe; the app cannot recover encrypted history without it.</p>
+
+  <h2>Google API Services User Data Policy</h2>
+  <p>Paite Khuak's use and transfer of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including its Limited Use requirements.</p>
+
+  <h2>Contact</h2>
+  <p>For privacy questions, contact <a href="mailto:{{ support_email }}">{{ support_email }}</a>.</p>
+</article>
+{% endblock %}

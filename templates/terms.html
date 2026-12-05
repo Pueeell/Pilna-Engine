@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% set title = "Terms of Service - Paite Khuak" %}
+{% block content %}
+<article class="panel policy-content">
+  <p class="eyebrow">PAITE KHUAK</p>
+  <h1>Terms of Service</h1>
+  <p>By using Paite Khuak, you agree to these terms. If you do not agree, do not use the app.</p>
+
+  <h2>The service</h2>
+  <p>Paite Khuak is an experimental Paite-language chat application. Replies are generated automatically and may be inaccurate, repetitive, or inappropriate. They are not professional, legal, medical, or other expert advice.</p>
+
+  <h2>Your account and content</h2>
+  <p>You are responsible for your Google account, vault passphrase, and the content you submit. Do not upload content you do not have the right to use. Keep your passphrase private; the app cannot recover encrypted history if it is lost.</p>
+  <p>When you connect Google Drive, you authorize the app to manage its encrypted chat-history files in your Drive. You can revoke that access in your Google Account settings. Your use of Google services is also subject to Google's terms.</p>
+
+  <h2>Availability and data</h2>
+  <p>The app is provided on an experimental, best-effort basis and may be changed, interrupted, or unavailable. Server-side storage is temporary and may be lost during a restart or redeployment. Keep your own backups of important history.</p>
+
+  <h2>Contact</h2>
+  <p>For questions about these terms, contact <a href="mailto:{{ support_email }}">{{ support_email }}</a>.</p>
+</article>
+{% endblock %}

@@ -43,7 +43,12 @@
     <main>
       {% block content %}{% endblock %}
     </main>
-    <footer>PAITE KHUAK | ENCRYPTED HISTORY | KHUAK/2 MODS</footer>
+    <footer>
+      PAITE KHUAK | ENCRYPTED HISTORY | KHUAK/2 MODS |
+      <a href="{{ url_for('about') }}">About</a> |
+      <a href="{{ url_for('privacy') }}">Privacy</a> |
+      <a href="{{ url_for('terms') }}">Terms</a>
+    </footer>
   </div>
 </body>
 </html>
