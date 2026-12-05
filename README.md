@@ -1,6 +1,6 @@
 # Paite Khuak/Generative Machine Learning
 
-https://zenodo.org/badge/DOI/10.5281/zenodo.24862884.svg
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24862884.svg)](https://doi.org/10.5281/zenodo.24862884)
 A small Paite-language chatbot with a command-line interface and a browser-based chat UI. Its default browser chatbot, **Paite Gen Z**, generates short replies with a smoothed trigram language model using the configured Paite corpus and current conversation.
 
 **Live interface:** [Open Paite Khuak](https://paite-khuak.onrender.com). It runs on Render’s Free plan and may take 50 seconds or more to wake after inactivity. Google OAuth is currently in Testing, so only accounts added as test users can sign in; public access requires completing Google’s verification requirements.
@@ -10,6 +10,7 @@ The dataset is collected from participants in local communities and tribal commu
 The project name combines **Paite**, the name of the Paite people/community, and **Khuak**, meaning “brain” in Paite: together, “Paite brain.”
 
 **Researcher:** John Neihguk
+**Pen Name:** Puel
 
 The chatbot also induces arbitrary word groups from the surrounding words in its conversation corpus. It starts without a built-in Paite word-to-tag dictionary or hand-written suffix rules. These groups are exploratory and are not validated Paite parts of speech. An optional Khuak layer can constrain generation to word continuations observed in the corpus; it is experimental and does not guarantee grammatical sentences.
 
