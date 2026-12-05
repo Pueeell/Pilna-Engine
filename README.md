@@ -1,4 +1,4 @@
-# Paite_Khuak
+# Paite_Khuak(Brain)
 
 A small Paite-language chatbot with a command-line interface and a browser-based chat UI. Its default browser chatbot, **Paite Gen Z**, generates short replies with a smoothed trigram language model using the configured Paite corpus and current conversation.
 
