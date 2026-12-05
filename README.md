@@ -209,4 +209,6 @@ The chatbot recreates both files on the next run.
 
 ## License
 
-No license has been specified for this repository.
+This project’s source code is licensed under the [Apache License, Version 2.0](LICENSE). It permits use, modification, and redistribution subject to the license terms, including preservation of notices and providing a copy of the license.
+
+The license applies to this project’s source code, not to the participant dataset, which is not included in this repository. Third-party dependencies remain under their respective licenses.
