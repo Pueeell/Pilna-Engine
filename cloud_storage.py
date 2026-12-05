@@ -100,6 +100,7 @@ class GoogleDriveStorage:
         nonce=None,
         prompt="consent",
         login_hint=None,
+        include_granted_scopes=True,
     ):
         if not self.client_secrets_file.is_file():
             raise GoogleDriveError(
@@ -123,7 +124,9 @@ class GoogleDriveStorage:
             optional_parameters["login_hint"] = login_hint
         url, _ = flow.authorization_url(
             access_type="offline",
-            include_granted_scopes="true",
+            include_granted_scopes=(
+                "true" if include_granted_scopes else "false"
+            ),
             prompt=prompt,
             **optional_parameters,
         )
@@ -168,8 +171,9 @@ class GoogleDriveStorage:
             OSError,
             RequestException,
             ValueError,
+            Warning,
         ) as error:
-            raise GoogleDriveError("Google Drive authorization failed.") from error
+            raise GoogleDriveError("Google authorization failed.") from error
 
         user_id = claims.get("sub")
         if (

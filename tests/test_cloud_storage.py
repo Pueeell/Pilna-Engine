@@ -77,6 +77,63 @@ class GoogleDriveStorageTests(unittest.TestCase):
             result,
             ("https://accounts.google.test/auth", "generated-verifier"),
         )
+        flow.authorization_url.assert_called_once_with(
+            access_type="offline",
+            include_granted_scopes="true",
+            prompt="consent",
+        )
+
+    def test_authorization_url_can_disable_incremental_scopes(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            client_file = Path(temp_dir) / "client.json"
+            client_file.write_text("{}", encoding="utf-8")
+            storage = GoogleDriveStorage(client_file, Path(temp_dir) / "token.json")
+            flow = Mock()
+            flow.code_verifier = "generated-verifier"
+            flow.authorization_url.return_value = (
+                "https://accounts.google.test/auth",
+                "state",
+            )
+
+            with patch(
+                "cloud_storage.Flow.from_client_secrets_file",
+                return_value=flow,
+            ):
+                storage.authorization_url(
+                    "state",
+                    "https://app.example.test/drive/callback",
+                    include_granted_scopes=False,
+                )
+
+        flow.authorization_url.assert_called_once_with(
+            access_type="offline",
+            include_granted_scopes="false",
+            prompt="consent",
+        )
+
+    def test_oauth_scope_warning_is_reported_as_authorization_error(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            client_file = Path(temp_dir) / "client.json"
+            client_file.write_text("{}", encoding="utf-8")
+            storage = GoogleDriveStorage(client_file, Path(temp_dir) / "token.json")
+            flow = Mock()
+            flow.fetch_token.side_effect = Warning("Scope has changed.")
+
+            with patch(
+                "cloud_storage.Flow.from_client_secrets_file",
+                return_value=flow,
+            ):
+                with self.assertRaisesRegex(
+                    GoogleDriveError,
+                    "Google authorization failed",
+                ):
+                    storage.complete_authorization(
+                        "https://app.example.test/drive/callback?code=abc&state=state",
+                        "state",
+                        "https://app.example.test/drive/callback",
+                        code_verifier="original-pkce-verifier",
+                        persist_token=False,
+                    )
 
     def test_oauth_callback_validates_account_and_saves_private_token(self):
         with tempfile.TemporaryDirectory() as temp_dir:

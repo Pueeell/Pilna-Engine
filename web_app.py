@@ -374,6 +374,7 @@ def google_login():
             scopes=LOGIN_SCOPES,
             nonce=nonce,
             prompt="select_account",
+            include_granted_scopes=False,
         )
     except GoogleDriveError as error:
         app.logger.error("Could not start Google sign-in: %s", error)

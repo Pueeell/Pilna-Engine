@@ -335,6 +335,7 @@ class BrowserAppTests(unittest.TestCase):
                 "openid",
             ),
         )
+        self.assertFalse(call_args.kwargs["include_granted_scopes"])
         self.assertTrue(call_args.kwargs["nonce"])
         with self.client.session_transaction() as browser_session:
             self.assertEqual(browser_session["google_oauth_flow"], "login")
