@@ -10,12 +10,13 @@
   <ul>
     <li><strong>Google sign-in:</strong> The app receives your Google account identifier and basic profile details, such as your email address and name, to sign you in and keep your account's vault separate. The app does not receive your Google password.</li>
     <li><strong>Chat content:</strong> Messages and generated replies are processed by the app server to provide the chat service. Your current conversation can influence its replies, but browser chats are not added to a shared training corpus.</li>
+    <li><strong>Paite Gen Z corpus:</strong> The app owner provides the text corpus used to generate replies. The chatbot may reproduce phrases from it. On Render, the corpus is supplied as a private deployment file and processed by the app server.</li>
     <li><strong>Google Drive:</strong> If you connect Drive, the app uses Google Drive access to list and sync the app's own encrypted <code>.puel</code> history files. It does not use this permission to browse unrelated Drive files.</li>
     <li><strong>Vault passphrase:</strong> Your passphrase is used to encrypt and decrypt chat history. It is held in server memory while your vault is unlocked and is not saved in your account or browser session.</li>
   </ul>
 
   <h2>How information is used and shared</h2>
-  <p>Account details are used for authentication and account separation. Chat content is used to generate replies and save your history. Google APIs are used only to provide sign-in and the Drive features you authorize. The app does not sell Google user data, use it for advertising, or use it to train a general-purpose AI model.</p>
+  <p>Account details are used for authentication and account separation. Chat content and the owner-provided Paite Gen Z corpus are processed by the app server to generate replies; chat content is also used to save your history. Google APIs are used only to provide sign-in and the Drive features you authorize. The app does not sell Google user data, use it for advertising, or use it to train a general-purpose AI model.</p>
   <p>The app runs on Render, which processes requests and may temporarily store working files needed to operate the service. Google processes information according to its own terms and privacy policy when you use Google sign-in or Drive.</p>
 
   <h2>Storage and security</h2>

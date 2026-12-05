@@ -1,6 +1,6 @@
 # Paite_Khuak
 
-A small local Paite-language chatbot with a command-line interface and a browser-based chat UI. It learns from conversation text and generates short replies with a smoothed trigram language model.
+A small Paite-language chatbot with a command-line interface and a browser-based chat UI. Its default browser chatbot, **Paite Gen Z**, generates short replies with a smoothed trigram language model using the configured Paite corpus and current conversation.
 
 **Live interface:** [Open Paite Khuak](https://paite-khuak.onrender.com). It runs on Render’s Free plan and may take 50 seconds or more to wake after inactivity. Google OAuth is currently in Testing, so only accounts added as test users can sign in; public access requires completing Google’s verification requirements.
 
@@ -19,7 +19,7 @@ The chatbot also induces arbitrary word groups from the surrounding words in its
 ## Features
 
 - Interactive terminal chat loop
-- Local browser chat UI with mod selection and the 80s Mechanical theme
+- Browser UI with the default Paite Gen Z chatbot, optional generation mods, and the 80s Mechanical theme
 - Trigram reply generation with Kneser-Ney interpolation
 - Automatic learning from user messages
 - Corpus-driven word-context tags (not linguistically validated POS labels)
@@ -88,7 +88,7 @@ Run these commands after activating `.venv`. If your shell's `python` command do
 
 Open [http://127.0.0.1:5000](http://127.0.0.1:5000). Local development binds to loopback only. On first run, create a passphrase of at least 12 characters. It is held in server memory only; use **Lock vault** to clear it sooner. If it is lost, encrypted chats cannot be recovered.
 
-The start page lets you select multiple mods, choose the available **80s Mechanical** chatbox theme, start chats, and browse local history. Import a `.puel` file from the history panel by providing its passphrase; the app re-encrypts the imported chat with the currently unlocked vault passphrase. Each chat can also be exported as a `.puel` file. New browser chats are not appended to the shared plaintext `data/sentences.txt` corpus; they use that corpus plus the current conversation in memory for generation.
+The start page selects **Paite Gen Z** as the default chatbot, lets you choose multiple generation mods and the available **80s Mechanical** chatbox theme, start chats, and browse local history. Import a `.puel` file from the history panel by providing its passphrase; the app re-encrypts the imported chat with the currently unlocked vault passphrase. Each chat can also be exported as a `.puel` file. New browser chats are not appended to the shared plaintext corpus; they use the configured corpus plus the current conversation in memory for generation.
 
 ### `.puel` Encryption and Google Drive
 
@@ -126,14 +126,15 @@ GitHub stores the source and triggers deployments; Render runs the Flask server.
    ```
 
    If using a custom domain, register that exact HTTPS callback instead. The OAuth redirect host must match the public app host.
-5. In the Render service dashboard, open **Environment → Secret Files** and add a file named `google_oauth_client.json` containing the downloaded OAuth client JSON. The Blueprint points `PAITE_GOOGLE_OAUTH_CLIENT` at `/etc/secrets/google_oauth_client.json`. Never put this JSON in GitHub or `render.yaml`.
-6. Deploy/redeploy the service. Users sign in with Google and must also authorize Google Drive before creating or unlocking a vault. They use a separate vault passphrase. New chats, imported chats, and updates are automatically synced as encrypted `.puel` files to that user's Drive. The service only keeps a temporary local cache and OAuth token; users reconnect Drive after a cold start or restart, then unlock with the same passphrase to restore their chats.
+5. In the Render service dashboard, open **Environment → Secret Files** and add `google_oauth_client.json` containing the downloaded OAuth client JSON. The Blueprint points `PAITE_GOOGLE_OAUTH_CLIENT` at `/etc/secrets/google_oauth_client.json`. Never put this JSON in GitHub or `render.yaml`.
+6. To enable **Paite Gen Z** on Render, add a second Secret File named `paite_gen_z_sentences.txt` containing only de-identified, approved training sentences (one sentence per line). The Blueprint points `PAITE_GEN_Z_CORPUS_FILE` at `/etc/secrets/paite_gen_z_sentences.txt`. The chatbot uses this file to generate replies and may reproduce phrases from it; use it only when consent and data-use permissions cover a public hosted chatbot. Never commit the dataset to GitHub.
+7. Deploy/redeploy the service. Users sign in with Google and must also authorize Google Drive before creating or unlocking a vault. They use a separate vault passphrase. New chats, imported chats, and updates are automatically synced as encrypted `.puel` files to that user's Drive. The service only keeps a temporary local cache and OAuth token; users reconnect Drive after a cold start or restart, then unlock with the same passphrase to restore their chats.
 
 The Render Blueprint sets `PAITE_REQUIRE_GOOGLE_LOGIN=true` and `PAITE_REQUIRE_GOOGLE_DRIVE=true`, uses `/tmp/paite-khuak` only for disposable cache/token files, and generates `PAITE_KHUAK_WEB_SECRET`. The generated session secret and OAuth file are configured by Render, not committed to the repository. The Google OAuth app starts in testing mode; before allowing arbitrary Google accounts, follow Google's [OAuth verification and production-readiness requirements](https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification). Depending on scopes and branding, Google may require verification.
 
 The public app information pages are available at `/about`, `/privacy`, and `/terms`. In Google Auth Platform → Branding, use `https://paite-khuak.onrender.com/about` as the application home page, `https://paite-khuak.onrender.com/privacy` as the privacy policy, and `https://paite-khuak.onrender.com/terms` as the terms link. Publishing and verification are managed in Google Auth Platform → Audience and Verification centre; Google may require domain ownership verification and OAuth review before public access is enabled.
 
-Because the corpus is excluded from Git, a fresh deployment has no training sentences and uses the chatbot's built-in fallback replies until the owner provisions an approved corpus. Do not add raw participant data to a public repository; only use data with appropriate consent and de-identification. Google Drive storage is subject to each user's available quota; if Drive sync fails, the UI warns that the chat is only in the temporary session and may be lost.
+The local app reads `data/sentences.txt` by default. On Render, set the private Secret File described above; the app reads the path in `PAITE_GEN_Z_CORPUS_FILE`. The UI shows when a corpus file is unavailable, in which case the existing fallback replies are used. Do not add raw participant data to a public repository; use only data with appropriate consent and de-identification. Google Drive storage is subject to each user's available quota; if Drive sync fails, the UI warns that the chat is only in the temporary session and may be lost.
 
 The vault passphrase stays in server memory and expires after 30 minutes without activity or a server restart. The server must have the passphrase to serve/decrypt that user's chat; `.puel` encryption protects stored files, but this is not zero-knowledge encryption against the hosting operator. Drive receives only encrypted `.puel` bytes. Other cloud providers are not implemented. Do not use this free hobby deployment for data requiring guaranteed availability or strict confidentiality from the app operator.
 

@@ -52,6 +52,7 @@ class BrowserAppTests(unittest.TestCase):
             data={
                 "csrf_token": csrf_token,
                 "title": "New test chat",
+                "chatbot": "paite_gen_z",
                 "mods": ["sino_tibetan_brain", "paite_punctuation"],
                 "theme": "80s_mechanical",
             },
@@ -68,6 +69,32 @@ class BrowserAppTests(unittest.TestCase):
         self.assertIn(b'name="puel_file"', response.data)
         self.assertIn(b'name="import_passphrase"', response.data)
 
+    def test_home_shows_paite_gen_z_as_default_when_corpus_is_available(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            corpus_file = Path(temp_dir) / "sentences.txt"
+            corpus_file.write_text("mi ka pai\n", encoding="utf-8")
+            with patch.object(web_app, "CORPUS_FILE", corpus_file):
+                response = self.client.get("/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Paite Gen Z", response.data)
+        self.assertRegex(
+            response.data,
+            rb'name="chatbot" value="paite_gen_z"\s+checked required',
+        )
+        self.assertIn(b"Ready", response.data)
+
+    def test_chat_lines_use_configured_corpus_and_current_chat(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            corpus_file = Path(temp_dir) / "sentences.txt"
+            corpus_file.write_text("from corpus\n", encoding="utf-8")
+            with patch.object(web_app, "CORPUS_FILE", corpus_file):
+                lines = web_app._chat_lines(
+                    {"messages": [{"text": "from this chat"}]}
+                )
+
+        self.assertEqual(lines, ["from corpus", "from this chat"])
+
     def test_public_oauth_information_pages_do_not_require_sign_in(self):
         with patch.dict(
             web_app.app.config,
@@ -83,6 +110,8 @@ class BrowserAppTests(unittest.TestCase):
         self.assertEqual(about.status_code, 200)
         self.assertEqual(privacy.status_code, 200)
         self.assertEqual(terms.status_code, 200)
+        self.assertIn(b"Paite Gen Z", about.data)
+        self.assertIn(b"owner-provided Paite Gen Z corpus", privacy.data)
         self.assertIn(b"Sign in with Google", about.data)
         self.assertIn(b"Google Drive", privacy.data)
         self.assertIn(b"Google API Services User Data Policy", privacy.data)
@@ -423,6 +452,7 @@ class BrowserAppTests(unittest.TestCase):
             document["mods"],
             ["sino_tibetan_brain", "paite_punctuation"],
         )
+        self.assertEqual(document["chatbot"], "paite_gen_z")
         self.assertEqual(document["theme"], "80s_mechanical")
         self.assertNotIn(b"New test chat", web_app.STORE.path_for(chat_id).read_bytes())
 

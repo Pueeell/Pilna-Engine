@@ -30,7 +30,11 @@
       {% for message in chat.messages %}
       <article class="message message-{{ message.role }}">
         <div class="message-meta">
-          <strong>{{ "YOU" if message.role == "user" else "KHUAK" }}</strong>
+          {% if message.role == "user" %}
+          <strong>YOU</strong>
+          {% else %}
+          <strong>{{ available_chatbots.get(chat.get("chatbot", "paite_gen_z"), "Paite Gen Z")|upper }}</strong>
+          {% endif %}
           <time>{{ message.created_at }}</time>
         </div>
         <p>{{ message.text }}</p>

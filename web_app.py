@@ -50,6 +50,11 @@ AVAILABLE_MODS = {
     "sino_tibetan_brain": "Corpus-observed trigram constraint",
     "paite_punctuation": "Interrogative and quotation vector cues",
 }
+AVAILABLE_CHATBOTS = {"paite_gen_z": "Paite Gen Z"}
+DEFAULT_CHATBOT_ID = "paite_gen_z"
+CORPUS_FILE = Path(
+    os.environ.get("PAITE_GEN_Z_CORPUS_FILE", paite_chatbot.DATA_FILE)
+)
 THEMES = {"80s_mechanical": "80s Mechanical"}
 PUBLIC_SUPPORT_EMAIL = "neihguktangval@gmail.com"
 
@@ -222,6 +227,7 @@ def template_context():
     return {
         "csrf_token": token,
         "available_mods": AVAILABLE_MODS,
+        "available_chatbots": AVAILABLE_CHATBOTS,
         "themes": THEMES,
         "unlocked": bool(_active_passphrase()),
         "google_user": _google_user(),
@@ -399,10 +405,15 @@ def home():
         "selected_mods",
         list(AVAILABLE_MODS),
     )
+    selected_chatbot = session.get("selected_chatbot", DEFAULT_CHATBOT_ID)
+    if selected_chatbot not in AVAILABLE_CHATBOTS:
+        selected_chatbot = DEFAULT_CHATBOT_ID
     return render_template(
         "home.html",
         chats=chats,
         selected_mods=selected_mods,
+        selected_chatbot=selected_chatbot,
+        corpus_available=CORPUS_FILE.is_file() and CORPUS_FILE.stat().st_size > 0,
         drive_connected=drive_storage.connected,
         drive_oauth_configured=drive_storage.oauth_configured,
         drive_required=app.config["REQUIRE_GOOGLE_DRIVE"],
@@ -415,6 +426,9 @@ def new_chat():
     selected_mods = request.form.getlist("mods")
     invalid_mods = set(selected_mods) - set(AVAILABLE_MODS)
     if invalid_mods:
+        abort(400)
+    chatbot_id = request.form.get("chatbot", DEFAULT_CHATBOT_ID)
+    if chatbot_id not in AVAILABLE_CHATBOTS:
         abort(400)
     theme = request.form.get("theme", "80s_mechanical")
     if theme not in THEMES:
@@ -434,6 +448,7 @@ def new_chat():
         "created_at": now,
         "updated_at": now,
         "theme": theme,
+        "chatbot": chatbot_id,
         "mods": selected_mods,
         "auto_upload": app.config["REQUIRE_GOOGLE_DRIVE"]
         or (request.form.get("auto_upload") == "on" and drive_connected),
@@ -441,6 +456,7 @@ def new_chat():
     }
     _save_chat(chat)
     session["selected_mods"] = selected_mods
+    session["selected_chatbot"] = chatbot_id
     return redirect(url_for("chat", chat_id=chat_id))
 
 
@@ -478,6 +494,9 @@ def _validate_chat_document(document):
         isinstance(mod, str) for mod in document["mods"]
     ):
         raise PuelError("The .puel file has invalid mod settings.")
+    chatbot_id = document.get("chatbot", DEFAULT_CHATBOT_ID)
+    if not isinstance(chatbot_id, str) or chatbot_id not in AVAILABLE_CHATBOTS:
+        raise PuelError("The .puel file has invalid chatbot settings.")
     if not isinstance(document.get("auto_upload"), bool):
         raise PuelError("The .puel file has invalid sync settings.")
 
@@ -524,8 +543,8 @@ def _restore_drive_history(drive_storage, files, store, passphrase):
 
 def _chat_lines(chat):
     lines = []
-    if paite_chatbot.DATA_FILE.is_file():
-        with paite_chatbot.DATA_FILE.open(encoding="utf-8") as corpus_file:
+    if CORPUS_FILE.is_file():
+        with CORPUS_FILE.open(encoding="utf-8") as corpus_file:
             lines.extend(line.strip() for line in corpus_file if line.strip())
     lines.extend(
         message["text"]

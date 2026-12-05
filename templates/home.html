@@ -3,9 +3,9 @@
 {% block content %}
 <section class="hero-panel">
   <div>
-    <p class="eyebrow">80s MECHANICAL ENVIRONMENT</p>
-    <h1>Choose your mods.<br>Start a conversation.</h1>
-    <p class="muted">Pick one or more generation mods. Your chat history is encrypted before it is saved.</p>
+    <p class="eyebrow">PAITE GEN Z | 80s MECHANICAL ENVIRONMENT</p>
+    <h1>Meet Paite Gen Z.<br>Start a conversation.</h1>
+    <p class="muted">Chat with the corpus-powered Paite chatbot. Your chat history is encrypted before it is saved.</p>
     {% if drive_required %}
     <p class="hint">Encrypted chats sync to Google Drive. The free host may restart or sleep, so reconnect Drive when asked.</p>
     {% endif %}
@@ -25,6 +25,23 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label for="title">Chat name <span class="optional">(optional)</span></label>
       <input id="title" name="title" maxlength="80" placeholder="New Chat">
+
+      <fieldset class="mod-list">
+        <legend>Default chatbot</legend>
+        {% for chatbot_id, chatbot_name in available_chatbots.items() %}
+        <label class="mod-option">
+          <input type="radio" name="chatbot" value="{{ chatbot_id }}"
+                 {% if chatbot_id == selected_chatbot %}checked{% endif %} required>
+          <span><strong>{{ chatbot_name }}</strong>
+            {% if corpus_available %}
+            <small>Ready — replies use the configured Paite dataset and this chat.</small>
+            {% else %}
+            <small>Dataset not configured — replies will use fallback responses until the app owner provisions it.</small>
+            {% endif %}
+          </span>
+        </label>
+        {% endfor %}
+      </fieldset>
 
       <fieldset class="mod-list">
         <legend>Available mods <span class="optional">select multiple</span></legend>

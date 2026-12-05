@@ -19,5 +19,7 @@ services:
         value: /tmp/paite-khuak/local-history
       - key: PAITE_GOOGLE_OAUTH_CLIENT
         value: /etc/secrets/google_oauth_client.json
+      - key: PAITE_GEN_Z_CORPUS_FILE
+        value: /etc/secrets/paite_gen_z_sentences.txt
       - key: PAITE_KHUAK_WEB_SECRET
         generateValue: true
