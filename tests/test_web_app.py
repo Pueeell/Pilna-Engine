@@ -277,7 +277,14 @@ class BrowserAppTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.location, "https://accounts.google.test/auth")
         call_args = storage.authorization_url.call_args
-        self.assertIn("openid", call_args.kwargs["scopes"])
+        self.assertEqual(
+            call_args.kwargs["scopes"],
+            (
+                "https://www.googleapis.com/auth/userinfo.email",
+                "https://www.googleapis.com/auth/userinfo.profile",
+                "openid",
+            ),
+        )
         self.assertTrue(call_args.kwargs["nonce"])
         with self.client.session_transaction() as browser_session:
             self.assertEqual(browser_session["google_oauth_flow"], "login")

@@ -24,7 +24,11 @@ CLIENT_SECRETS_FILE = Path(
     )
 )
 TOKEN_FILE = CONFIG_DIR / "google_drive_token.json"
-LOGIN_SCOPES = ("openid", "email", "profile")
+LOGIN_SCOPES = (
+    "https://www.googleapis.com/auth/userinfo.email",
+    "https://www.googleapis.com/auth/userinfo.profile",
+    "openid",
+)
 DRIVE_SCOPES = (*LOGIN_SCOPES, "https://www.googleapis.com/auth/drive.file")
 SCOPES = DRIVE_SCOPES
 
