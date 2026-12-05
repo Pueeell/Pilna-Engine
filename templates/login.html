@@ -8,7 +8,8 @@
   <p class="muted">Use your Google account to access your private chat vault.</p>
   <a class="button button-primary" href="{{ url_for('google_login') }}">Continue with Google</a>
   {% else %}
-  <p class="muted">Sign-in is temporarily unavailable. Please try again later.</p>
+  <p class="muted">Google sign-in is not configured for this deployment.</p>
+  <p class="muted">The site owner must provide a valid Google OAuth web-client configuration.</p>
   {% endif %}
 </section>
 {% endblock %}

@@ -102,7 +102,7 @@ Google Drive is optional. For local development, create a Google Cloud project, 
 http://127.0.0.1:5000/drive/callback
 ```
 
-Save the downloaded client JSON outside the repository at `~/.config/paite-khuak/google_oauth_client.json`, or set `PAITE_GOOGLE_OAUTH_CLIENT` to its path. Keep the client secret and OAuth tokens private. In production, app sign-in uses Google identity; connecting Drive is a separate consent step.
+Save the downloaded client JSON outside the repository at `~/.config/paite-khuak/google_oauth_client.json`, or set `PAITE_GOOGLE_OAUTH_CLIENT` to its path. On hosted platforms, `PAITE_GOOGLE_OAUTH_CLIENT_JSON` can be set to the complete JSON value instead. Keep the client secret and OAuth tokens private. In production, app sign-in uses Google identity; connecting Drive is a separate consent step.
 
 ## Publishing the Web App on Render
 

@@ -1,6 +1,7 @@
 import io
 import os
 import tempfile
+import json
 from pathlib import Path
 
 from google.auth.exceptions import GoogleAuthError
@@ -36,10 +37,52 @@ class GoogleDriveStorage:
     def __init__(self, client_secrets_file=CLIENT_SECRETS_FILE, token_file=TOKEN_FILE):
         self.client_secrets_file = Path(client_secrets_file)
         self.token_file = Path(token_file)
+        self._materialize_client_secrets_from_env()
 
     @property
     def oauth_configured(self):
-        return self.client_secrets_file.is_file()
+        if not self.client_secrets_file.is_file():
+            return False
+        try:
+            with self.client_secrets_file.open("r", encoding="utf-8") as client_file:
+                config = json.load(client_file)
+        except (OSError, json.JSONDecodeError):
+            return False
+        web_config = config.get("web") if isinstance(config, dict) else None
+        if not isinstance(web_config, dict):
+            return False
+        return all(
+            isinstance(web_config.get(key), str) and web_config[key]
+            for key in ("client_id", "client_secret", "auth_uri", "token_uri")
+        )
+
+    def _materialize_client_secrets_from_env(self):
+        client_json = os.environ.get("PAITE_GOOGLE_OAUTH_CLIENT_JSON")
+        if not client_json:
+            return
+        try:
+            config = json.loads(client_json)
+            if not isinstance(config, dict) or not isinstance(config.get("web"), dict):
+                return
+        except json.JSONDecodeError:
+            return
+
+        self.client_secrets_file.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.chmod(self.client_secrets_file.parent, 0o700)
+        file_descriptor, temporary_name = tempfile.mkstemp(
+            prefix=".google-oauth-",
+            suffix=".json",
+            dir=self.client_secrets_file.parent,
+        )
+        temporary_path = Path(temporary_name)
+        try:
+            with os.fdopen(file_descriptor, "w", encoding="utf-8") as client_file:
+                os.fchmod(client_file.fileno(), 0o600)
+                json.dump(config, client_file)
+            os.replace(temporary_path, self.client_secrets_file)
+        finally:
+            if temporary_path.exists():
+                temporary_path.unlink()
 
     @property
     def connected(self):

@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+import json
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -7,6 +8,40 @@ from cloud_storage import GoogleDriveError, GoogleDriveStorage
 
 
 class GoogleDriveStorageTests(unittest.TestCase):
+    def test_oauth_setup_rejects_malformed_client_file(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            client_file = Path(temp_dir) / "client.json"
+            client_file.write_text("{", encoding="utf-8")
+            storage = GoogleDriveStorage(
+                client_secrets_file=client_file,
+                token_file=Path(temp_dir) / "token.json",
+            )
+
+            self.assertFalse(storage.oauth_configured)
+
+    def test_oauth_setup_accepts_json_environment_value(self):
+        config = {
+            "web": {
+                "client_id": "client-id",
+                "client_secret": "client-secret",
+                "auth_uri": "https://accounts.google.test/auth",
+                "token_uri": "https://accounts.google.test/token",
+            }
+        }
+        with tempfile.TemporaryDirectory() as temp_dir:
+            client_file = Path(temp_dir) / "client.json"
+            with patch.dict(
+                "os.environ",
+                {"PAITE_GOOGLE_OAUTH_CLIENT_JSON": json.dumps(config)},
+            ):
+                storage = GoogleDriveStorage(
+                    client_secrets_file=client_file,
+                    token_file=Path(temp_dir) / "token.json",
+                )
+
+            self.assertTrue(storage.oauth_configured)
+            self.assertTrue(client_file.is_file())
+
     def test_oauth_setup_requires_a_local_client_file(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             storage = GoogleDriveStorage(
