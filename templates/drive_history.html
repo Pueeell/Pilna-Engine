@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% set title = "Drive History - Paite Khuak" %}
+{% block content %}
+<section class="panel">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">ENCRYPTED CLOUD ARCHIVE</p>
+      <h1>Google Drive history</h1>
+    </div>
+    <a class="button button-quiet" href="{{ url_for('home') }}">Back</a>
+  </div>
+  <p class="muted">Files stay encrypted in Drive. Restore decrypts them with your current vault passphrase.</p>
+  {% if files %}
+  <ul class="history-list">
+    {% for file in files %}
+    <li class="history-item">
+      <span class="history-icon">[P]</span>
+      <span class="history-copy"><strong>{{ file.name }}</strong><small>Modified {{ file.modifiedTime }}</small></span>
+      <form method="post" action="{{ url_for('restore_from_drive', file_id=file.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="button button-secondary" type="submit">Restore</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty-state"><span class="empty-glyph">~</span><p>No .puel files found in Drive.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

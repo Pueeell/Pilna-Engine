@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% set title = "Unlock - Paite Khuak" %}
+{% block content %}
+<section class="hero-panel narrow">
+  <p class="eyebrow">SECURE STARTUP</p>
+  <h1>{% if has_history %}Unlock chat history{% else %}Create your vault{% endif %}</h1>
+  <p class="muted">
+    {% if google_user %}
+    Signed in as {{ google_user.email }}. This vault is private to your Google account.
+    Your passphrase stays in server memory and is requested again after restart
+    or 30 minutes without activity.
+    {% else %}
+    Chat histories are stored as encrypted <code>.puel</code> files. The passphrase
+    stays in this app's memory only and is requested again after restart.
+    {% endif %}
+  </p>
+  {% if drive_required and not drive_connected %}
+  <p class="hint">
+    This free-hosted app requires Google Drive for durable history. Chat files are
+    encrypted before upload. Reconnect after the app restarts or wakes from sleep.
+  </p>
+  {% if drive_error %}
+  <p class="hint">Google Drive history is temporarily unavailable. Reconnect and try again.</p>
+  {% endif %}
+  <a class="button button-primary" href="{{ url_for('drive_connect') }}">
+    {% if drive_error %}Reconnect Google Drive{% else %}Connect Google Drive{% endif %}
+  </a>
+  {% else %}
+  <form method="post" action="{{ url_for('unlock') }}" class="stack-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="passphrase">Vault passphrase</label>
+    <input id="passphrase" name="passphrase" type="password" minlength="{{ minimum_length }}"
+           autocomplete="current-password" required autofocus>
+    {% if not has_history %}
+    <label for="confirm-passphrase">Confirm passphrase</label>
+    <input id="confirm-passphrase" name="confirm_passphrase" type="password"
+           minlength="{{ minimum_length }}" autocomplete="new-password" required>
+    {% endif %}
+    <p class="hint">Use at least {{ minimum_length }} characters. A lost passphrase cannot be recovered.</p>
+    <button class="button button-primary" type="submit">
+      {% if has_history %}Unlock{% else %}Create encrypted vault{% endif %}
+    </button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

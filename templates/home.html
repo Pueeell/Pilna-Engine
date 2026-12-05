@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% set title = "Start / History - Paite Khuak" %}
+{% block content %}
+<section class="hero-panel">
+  <div>
+    <p class="eyebrow">80s MECHANICAL ENVIRONMENT</p>
+    <h1>Choose your mods.<br>Start a conversation.</h1>
+    <p class="muted">Pick one or more generation mods. Your chat history is encrypted before it is saved.</p>
+    {% if drive_required %}
+    <p class="hint">Encrypted chats sync to Google Drive. The free host may restart or sleep, so reconnect Drive when asked.</p>
+    {% endif %}
+  </div>
+</section>
+
+<div class="dashboard-grid">
+  <section class="panel">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">NEW SESSION</p>
+        <h2>Configure chat</h2>
+      </div>
+      <span class="status-lamp" aria-label="Vault unlocked"></span>
+    </div>
+    <form method="post" action="{{ url_for('new_chat') }}" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="title">Chat name <span class="optional">(optional)</span></label>
+      <input id="title" name="title" maxlength="80" placeholder="New Chat">
+
+      <fieldset class="mod-list">
+        <legend>Available mods <span class="optional">select multiple</span></legend>
+        {% for mod_id, description in available_mods.items() %}
+        <label class="mod-option">
+          <input type="checkbox" name="mods" value="{{ mod_id }}"
+                 {% if mod_id in selected_mods %}checked{% endif %}>
+          <span class="switch-indicator"></span>
+          <span><strong>{{ mod_id.replace('_', ' ')|title }}</strong><small>{{ description }}</small></span>
+        </label>
+        {% endfor %}
+      </fieldset>
+
+      <label for="theme">Chatbox environment</label>
+      <select id="theme" name="theme">
+        {% for theme_id, theme_name in themes.items() %}
+        <option value="{{ theme_id }}">{{ theme_name }}</option>
+        {% endfor %}
+      </select>
+
+      {% if drive_connected and drive_required %}
+      <p class="hint">Every chat is automatically synced as an encrypted .puel file.</p>
+      {% elif drive_connected %}
+      <label class="check-row">
+        <input type="checkbox" name="auto_upload">
+        <span>Automatically sync encrypted chats to Google Drive</span>
+      </label>
+      <p class="hint">Chats remain encrypted when synced.</p>
+      {% endif %}
+      <button class="button button-primary" type="submit">Start new chat <span aria-hidden="true">-&gt;</span></button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">{% if drive_required %}DRIVE VAULT{% else %}LOCAL VAULT{% endif %}</p>
+        <h2>Chat history</h2>
+      </div>
+      <span class="count-badge">{{ chats|length }}</span>
+    </div>
+    {% if chats %}
+    <ul class="history-list">
+      {% for chat in chats %}
+      <li>
+        <a class="history-item" href="{{ url_for('chat', chat_id=chat.chat_id) }}">
+          <span class="history-icon">[P]</span>
+          <span class="history-copy">
+            <strong>{{ chat.title }}</strong>
+            <small>{{ chat.updated_at }} | {{ chat.messages|length }} messages</small>
+          </span>
+          <span class="chevron">&gt;</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty-state"><span class="empty-glyph">~</span><p>No saved chats yet.</p></div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('import_puel') }}"
+          enctype="multipart/form-data" class="stack-form import-form">
+      <h3>Import a chat</h3>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="puel-file">Encrypted .puel file</label>
+      <input id="puel-file" name="puel_file" type="file" accept=".puel" required>
+      <label for="import-passphrase">File passphrase</label>
+      <input id="import-passphrase" name="import_passphrase" type="password"
+             autocomplete="off" required>
+      <p class="hint">The imported chat will be re-encrypted with this vault's passphrase.</p>
+      <button class="button button-secondary" type="submit">Import .puel</button>
+    </form>
+
+    <div class="drive-card">
+      <div>
+        <p class="eyebrow">CLOUD STORAGE</p>
+        <strong>Google Drive</strong>
+        <small>
+          {% if drive_connected and drive_required %}Connected for this session
+          {% elif drive_connected %}Connected on this device
+          {% else %}Not connected{% endif %}
+        </small>
+      </div>
+      {% if drive_oauth_configured or not drive_connected %}
+      <a class="button button-secondary" href="{{ url_for('drive_connect') }}">
+        {% if drive_connected %}Reconnect{% else %}Sign in with Google{% endif %}
+      </a>
+      {% endif %}
+    </div>
+    {% if drive_connected %}
+    <a class="text-link" href="{{ url_for('drive_history') }}">Browse Drive history <span>-&gt;</span></a>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

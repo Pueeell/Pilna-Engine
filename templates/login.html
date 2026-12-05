@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% set title = "Sign in - Paite Khuak" %}
+{% block content %}
+<section class="hero-panel narrow">
+  <p class="eyebrow">ACCOUNT ACCESS</p>
+  <h1>Sign in to Paite Khuak</h1>
+  {% if oauth_ready %}
+  <p class="muted">Use your Google account to access your private chat vault.</p>
+  <a class="button button-primary" href="{{ url_for('google_login') }}">Continue with Google</a>
+  {% else %}
+  <p class="muted">Sign-in is temporarily unavailable. Please try again later.</p>
+  {% endif %}
+</section>
+{% endblock %}

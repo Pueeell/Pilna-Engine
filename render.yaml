@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: paite-khuak
+    runtime: python
+    plan: free
+    region: oregon
+    numInstances: 1
+    buildCommand: pip install -r requirement.txt
+    startCommand: "gunicorn --workers 1 --threads 4 --bind 0.0.0.0:$PORT web_app:app"
+    healthCheckPath: /health
+    envVars:
+      - key: PAITE_REQUIRE_GOOGLE_LOGIN
+        value: "true"
+      - key: PAITE_REQUIRE_GOOGLE_DRIVE
+        value: "true"
+      - key: PAITE_APP_DATA_DIR
+        value: /tmp/paite-khuak
+      - key: PAITE_HISTORY_DIR
+        value: /tmp/paite-khuak/local-history
+      - key: PAITE_GOOGLE_OAUTH_CLIENT
+        value: /etc/secrets/google_oauth_client.json
+      - key: PAITE_KHUAK_WEB_SECRET
+        generateValue: true

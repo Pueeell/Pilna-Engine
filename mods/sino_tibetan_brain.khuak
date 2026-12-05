@@ -1,0 +1,13 @@
+"""KHUAK/2 generation rules for the Paite chatbot.
+
+WALS classifies Paite within Sino-Tibetan > Tibeto-Burman > Kuki-Chin.
+That family classification does not establish Paite syntax, so generation
+constraints remain based on trigrams observed in this project's corpus.
+"""
+
+KHUAK_FORMAT_VERSION = 2
+LANGUAGE = "Paite"
+LANGUAGE_CLASSIFICATION = ("Sino-Tibetan", "Tibeto-Burman", "Kuki-Chin")
+GENERATION_MODE = "observed_trigrams"
+CONTEXT_SIZE = 2
+EVIDENCE_URL = "https://wals.info/languoid/lect/wals_code_pte"

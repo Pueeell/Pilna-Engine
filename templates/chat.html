@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% set title = chat.title ~ " - Paite Khuak" %}
+{% block content %}
+<section class="chat-shell">
+  <header class="chat-header panel">
+    <div>
+      <p class="eyebrow">{{ themes.get(chat.theme, "80s Mechanical") }} | {{ chat.updated_at }}</p>
+      <h1>{{ chat.title }}</h1>
+      <div class="tag-row">
+        {% for mod_id in chat.mods %}
+        <span class="tag">{{ available_mods.get(mod_id, mod_id) }}</span>
+        {% else %}
+        <span class="tag tag-muted">No mods selected</span>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="chat-tools">
+      <a class="button button-quiet" href="{{ url_for('export_chat', chat_id=chat.chat_id) }}">Export .puel</a>
+      {% if drive_connected %}
+      <form method="post" action="{{ url_for('upload_chat', chat_id=chat.chat_id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="button button-secondary" type="submit">Upload to Drive</button>
+      </form>
+      {% endif %}
+    </div>
+  </header>
+
+  <section class="transcript panel" aria-label="Chat messages">
+    {% if chat.messages %}
+      {% for message in chat.messages %}
+      <article class="message message-{{ message.role }}">
+        <div class="message-meta">
+          <strong>{{ "YOU" if message.role == "user" else "KHUAK" }}</strong>
+          <time>{{ message.created_at }}</time>
+        </div>
+        <p>{{ message.text }}</p>
+        {% if message.features %}
+        <div class="tag-row">
+          {% for feature in message.features %}<span class="tag tag-feature">{{ feature }}</span>{% endfor %}
+        </div>
+        {% endif %}
+      </article>
+      {% endfor %}
+    {% else %}
+    <div class="empty-state chat-empty">
+      <span class="empty-glyph">[~]</span>
+      <p>Your new session is ready.</p>
+      <small>Type a message below to begin.</small>
+    </div>
+    {% endif %}
+  </section>
+
+  <form method="post" class="composer panel" aria-label="Send a message">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="sr-only" for="message">Message</label>
+    <textarea id="message" name="message" maxlength="4000" rows="2"
+              placeholder="Type your message..." required autofocus></textarea>
+    <button class="button button-primary send-button" type="submit">SEND <span aria-hidden="true">&gt;</span></button>
+  </form>
+  <p class="hint privacy-note">Encrypted locally as <code>.puel</code>{% if chat.auto_upload %} | Auto-upload enabled{% endif %}</p>
+</section>
+{% endblock %}

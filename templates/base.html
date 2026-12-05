@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title|default("Paite Khuak") }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="theme-80s_mechanical">
+  <div class="page-frame">
+    <header class="masthead">
+      <a class="brand" href="{{ url_for('home') if unlocked else url_for('unlock') }}">
+        <span class="brand-mark">PK</span>
+        <span><strong>PAITE KHUAK</strong><small>MECHANICAL CHAT TERMINAL</small></span>
+      </a>
+      {% if unlocked %}
+      <nav class="top-actions" aria-label="Main navigation">
+        <a class="button button-quiet" href="{{ url_for('home') }}">History / New chat</a>
+        <form method="post" action="{{ url_for('lock') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="button button-quiet" type="submit">Lock vault</button>
+        </form>
+        {% if google_user %}
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="button button-quiet" type="submit">Sign out</button>
+        </form>
+        {% endif %}
+      </nav>
+      {% endif %}
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <section class="flash-stack" aria-live="polite">
+        {% for category, message in messages %}
+        <p class="flash flash-{{ category }}">{{ message }}</p>
+        {% endfor %}
+      </section>
+      {% endif %}
+    {% endwith %}
+
+    <main>
+      {% block content %}{% endblock %}
+    </main>
+    <footer>PAITE KHUAK | ENCRYPTED HISTORY | KHUAK/2 MODS</footer>
+  </div>
+</body>
+</html>

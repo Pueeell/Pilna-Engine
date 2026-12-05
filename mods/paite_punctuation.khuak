@@ -1,0 +1,29 @@
+"""KHUAK/2 punctuation cues for Paite context-vector features.
+
+The Paite grammar reference has an interrogative section, but its accessible
+preview does not establish a specific marker or word order. No authoritative
+Paite quotation-mark convention was verified. These rules therefore detect
+the requested punctuation in corpus text, not Paite-specific syntax.
+"""
+
+import re
+from collections import Counter
+
+KHUAK_FORMAT_VERSION = 2
+QUESTION_MARKER = "?"
+QUOTATION_POLICY = "corpus_orthography_only"
+PAITE_GRAMMAR_REFERENCE_URL = "https://ci.nii.ac.jp/ncid/BA78218390"
+
+_QUOTED_TEXT_PATTERN = re.compile(
+    r"""(?:"([^"\n]+)"|(?<!\w)'([^'\n]+)'(?!\w))"""
+)
+
+
+def detect_punctuation_features(text, tokenize):
+    quoted_word_counts = Counter(
+        word
+        for match in _QUOTED_TEXT_PATTERN.finditer(text)
+        for quoted_text in (match.group(1) or match.group(2),)
+        for word in tokenize(quoted_text)
+    )
+    return QUESTION_MARKER in text, quoted_word_counts

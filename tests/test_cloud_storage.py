@@ -1,0 +1,146 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+from cloud_storage import GoogleDriveError, GoogleDriveStorage
+
+
+class GoogleDriveStorageTests(unittest.TestCase):
+    def test_oauth_setup_requires_a_local_client_file(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            storage = GoogleDriveStorage(
+                client_secrets_file=Path(temp_dir) / "missing.json",
+                token_file=Path(temp_dir) / "token.json",
+            )
+
+            with self.assertRaisesRegex(GoogleDriveError, "client file is missing"):
+                storage.authorization_url("state", "http://127.0.0.1/callback")
+
+    def test_oauth_callback_validates_account_and_saves_private_token(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            client_file = Path(temp_dir) / "client.json"
+            client_file.write_text("{}", encoding="utf-8")
+            token_file = Path(temp_dir) / "user" / "token.json"
+            storage = GoogleDriveStorage(client_file, token_file)
+            flow = Mock()
+            flow.credentials.id_token = "signed-id-token"
+            flow.credentials.client_id = "client-id"
+            flow.credentials.to_json.return_value = '{"refresh_token":"private"}'
+
+            with patch(
+                "cloud_storage.Flow.from_client_secrets_file",
+                return_value=flow,
+            ), patch(
+                "cloud_storage.id_token.verify_oauth2_token",
+                return_value={
+                    "sub": "google-user-id",
+                    "email": "user@example.test",
+                    "email_verified": True,
+                    "nonce": "expected-nonce",
+                },
+            ) as verify_token:
+                claims = storage.complete_authorization(
+                    "https://app.example.test/drive/callback?code=abc&state=state",
+                    "state",
+                    "https://app.example.test/drive/callback",
+                    nonce="expected-nonce",
+                    expected_user_id="google-user-id",
+                )
+
+            self.assertEqual(claims["sub"], "google-user-id")
+            verify_token.assert_called_once()
+            self.assertTrue(token_file.is_file())
+            self.assertEqual(token_file.read_text(encoding="utf-8"), flow.credentials.to_json.return_value)
+            self.assertEqual(token_file.stat().st_mode & 0o777, 0o600)
+
+    def test_oauth_callback_rejects_token_for_different_google_user(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            client_file = Path(temp_dir) / "client.json"
+            client_file.write_text("{}", encoding="utf-8")
+            token_file = Path(temp_dir) / "token.json"
+            storage = GoogleDriveStorage(client_file, token_file)
+            flow = Mock()
+            flow.credentials.id_token = "signed-id-token"
+            flow.credentials.client_id = "client-id"
+
+            with patch(
+                "cloud_storage.Flow.from_client_secrets_file",
+                return_value=flow,
+            ), patch(
+                "cloud_storage.id_token.verify_oauth2_token",
+                return_value={
+                    "sub": "different-google-user",
+                    "email_verified": True,
+                    "nonce": "expected-nonce",
+                },
+            ):
+                with self.assertRaisesRegex(
+                    GoogleDriveError,
+                    "Choose the Google account used to sign in",
+                ):
+                    storage.complete_authorization(
+                        "https://app.example.test/drive/callback?code=abc&state=state",
+                        "state",
+                        "https://app.example.test/drive/callback",
+                        nonce="expected-nonce",
+                        expected_user_id="google-user-id",
+                    )
+
+            self.assertFalse(token_file.exists())
+
+    def test_upload_creates_encrypted_file_with_puel_name(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            storage = GoogleDriveStorage(
+                client_secrets_file=Path(temp_dir) / "client.json",
+                token_file=Path(temp_dir) / "token.json",
+            )
+            service = Mock()
+            files = service.files.return_value
+            files.list.return_value.execute.return_value = {"files": []}
+            files.create.return_value.execute.return_value = {"id": "drive-id"}
+
+            with patch.object(storage, "_service", return_value=service):
+                result = storage.upload_puel("chat-id.puel", b"encrypted bytes")
+
+            self.assertEqual(result, "drive-id")
+            files.create.assert_called_once()
+            self.assertEqual(
+                files.create.call_args.kwargs["media_body"]._fd.getvalue(),
+                b"encrypted bytes",
+            )
+
+    def test_upload_updates_existing_matching_file(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            storage = GoogleDriveStorage(
+                client_secrets_file=Path(temp_dir) / "client.json",
+                token_file=Path(temp_dir) / "token.json",
+            )
+            service = Mock()
+            files = service.files.return_value
+            files.list.return_value.execute.return_value = {
+                "files": [{"id": "existing-drive-id"}]
+            }
+            files.update.return_value.execute.return_value = {
+                "id": "existing-drive-id"
+            }
+
+            with patch.object(storage, "_service", return_value=service):
+                result = storage.upload_puel("chat-id.puel", b"new encrypted bytes")
+
+            self.assertEqual(result, "existing-drive-id")
+            files.update.assert_called_once()
+            self.assertEqual(
+                files.update.call_args.kwargs["fileId"],
+                "existing-drive-id",
+            )
+
+    def test_upload_rejects_non_puel_paths(self):
+        storage = GoogleDriveStorage()
+
+        with self.assertRaises(GoogleDriveError):
+            storage.upload_puel("../secret.txt", b"data")
+
+
+if __name__ == "__main__":
+    unittest.main()
