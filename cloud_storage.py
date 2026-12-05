@@ -123,13 +123,17 @@ class GoogleDriveStorage:
             prompt=prompt,
             **optional_parameters,
         )
-        return url
+        if not flow.code_verifier:
+            raise GoogleDriveError("Could not create the Google OAuth PKCE verifier.")
+        return url, flow.code_verifier
 
     def complete_authorization(
         self,
         authorization_response,
         state,
         redirect_uri,
+        *,
+        code_verifier,
         scopes=DRIVE_SCOPES,
         nonce=None,
         expected_user_id=None,
@@ -137,11 +141,15 @@ class GoogleDriveStorage:
     ):
         if not self.client_secrets_file.is_file():
             raise GoogleDriveError("Google OAuth client file is missing.")
+        if not isinstance(code_verifier, str) or not code_verifier:
+            raise GoogleDriveError("Google OAuth PKCE verifier is missing.")
         try:
             flow = Flow.from_client_secrets_file(
                 str(self.client_secrets_file),
                 scopes=scopes,
                 state=state,
+                code_verifier=code_verifier,
+                autogenerate_code_verifier=False,
             )
             flow.redirect_uri = redirect_uri
             flow.fetch_token(authorization_response=authorization_response)

@@ -337,7 +337,7 @@ def google_login():
     session["google_oauth_nonce"] = nonce
     session["google_oauth_flow"] = "login"
     try:
-        authorization_url = storage.authorization_url(
+        authorization_url, code_verifier = storage.authorization_url(
             state,
             _oauth_redirect_uri(),
             scopes=LOGIN_SCOPES,
@@ -347,6 +347,7 @@ def google_login():
     except GoogleDriveError as error:
         app.logger.error("Could not start Google sign-in: %s", error)
         return render_template("login.html", oauth_ready=False), 503
+    session["google_oauth_code_verifier"] = code_verifier
     return redirect(authorization_url)
 
 
@@ -680,7 +681,7 @@ def drive_connect():
     session["google_oauth_nonce"] = nonce
     session["google_oauth_flow"] = "drive"
     try:
-        authorization_url = storage.authorization_url(
+        authorization_url, code_verifier = storage.authorization_url(
             state,
             _oauth_redirect_uri(),
             scopes=DRIVE_SCOPES,
@@ -696,6 +697,7 @@ def drive_connect():
             return redirect(url_for("home"))
         flash(str(error), "error")
         return redirect(url_for("home"))
+    session["google_oauth_code_verifier"] = code_verifier
     return redirect(authorization_url)
 
 
@@ -704,12 +706,17 @@ def google_oauth_callback():
     expected_state = session.pop("google_oauth_state", None)
     expected_nonce = session.pop("google_oauth_nonce", None)
     flow_type = session.pop("google_oauth_flow", None)
+    code_verifier = session.pop("google_oauth_code_verifier", None)
     if not expected_state or not secrets.compare_digest(
         expected_state,
         request.args.get("state", ""),
     ):
         abort(400)
-    if flow_type not in {"login", "drive"} or not expected_nonce:
+    if (
+        flow_type not in {"login", "drive"}
+        or not expected_nonce
+        or not code_verifier
+    ):
         abort(400)
     if request.args.get("error"):
         flash("Google authorization was not completed.", "error")
@@ -729,6 +736,7 @@ def google_oauth_callback():
             request.url,
             expected_state,
             _oauth_redirect_uri(),
+            code_verifier=code_verifier,
             scopes=LOGIN_SCOPES if flow_type == "login" else DRIVE_SCOPES,
             nonce=expected_nonce,
             expected_user_id=expected_user_id,

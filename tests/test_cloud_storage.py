@@ -52,6 +52,32 @@ class GoogleDriveStorageTests(unittest.TestCase):
             with self.assertRaisesRegex(GoogleDriveError, "client file is missing"):
                 storage.authorization_url("state", "http://127.0.0.1/callback")
 
+    def test_authorization_url_returns_the_generated_pkce_verifier(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            client_file = Path(temp_dir) / "client.json"
+            client_file.write_text("{}", encoding="utf-8")
+            storage = GoogleDriveStorage(client_file, Path(temp_dir) / "token.json")
+            flow = Mock()
+            flow.code_verifier = "generated-verifier"
+            flow.authorization_url.return_value = (
+                "https://accounts.google.test/auth",
+                "state",
+            )
+
+            with patch(
+                "cloud_storage.Flow.from_client_secrets_file",
+                return_value=flow,
+            ):
+                result = storage.authorization_url(
+                    "state",
+                    "https://app.example.test/drive/callback",
+                )
+
+        self.assertEqual(
+            result,
+            ("https://accounts.google.test/auth", "generated-verifier"),
+        )
+
     def test_oauth_callback_validates_account_and_saves_private_token(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             client_file = Path(temp_dir) / "client.json"
@@ -66,7 +92,7 @@ class GoogleDriveStorageTests(unittest.TestCase):
             with patch(
                 "cloud_storage.Flow.from_client_secrets_file",
                 return_value=flow,
-            ), patch(
+            ) as create_flow, patch(
                 "cloud_storage.id_token.verify_oauth2_token",
                 return_value={
                     "sub": "google-user-id",
@@ -79,15 +105,39 @@ class GoogleDriveStorageTests(unittest.TestCase):
                     "https://app.example.test/drive/callback?code=abc&state=state",
                     "state",
                     "https://app.example.test/drive/callback",
+                    code_verifier="original-pkce-verifier",
                     nonce="expected-nonce",
                     expected_user_id="google-user-id",
                 )
 
             self.assertEqual(claims["sub"], "google-user-id")
             verify_token.assert_called_once()
+            self.assertEqual(
+                create_flow.call_args.kwargs["code_verifier"],
+                "original-pkce-verifier",
+            )
+            self.assertFalse(
+                create_flow.call_args.kwargs["autogenerate_code_verifier"]
+            )
             self.assertTrue(token_file.is_file())
             self.assertEqual(token_file.read_text(encoding="utf-8"), flow.credentials.to_json.return_value)
             self.assertEqual(token_file.stat().st_mode & 0o777, 0o600)
+
+    def test_oauth_callback_requires_a_pkce_verifier(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            storage = GoogleDriveStorage(
+                Path(temp_dir) / "client.json",
+                Path(temp_dir) / "token.json",
+            )
+            storage.client_secrets_file.write_text("{}", encoding="utf-8")
+
+            with self.assertRaisesRegex(GoogleDriveError, "PKCE verifier is missing"):
+                storage.complete_authorization(
+                    "https://app.example.test/drive/callback?code=abc&state=state",
+                    "state",
+                    "https://app.example.test/drive/callback",
+                    code_verifier="",
+                )
 
     def test_oauth_callback_rejects_token_for_different_google_user(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -118,6 +168,7 @@ class GoogleDriveStorageTests(unittest.TestCase):
                         "https://app.example.test/drive/callback?code=abc&state=state",
                         "state",
                         "https://app.example.test/drive/callback",
+                        code_verifier="original-pkce-verifier",
                         nonce="expected-nonce",
                         expected_user_id="google-user-id",
                     )

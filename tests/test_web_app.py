@@ -265,7 +265,10 @@ class BrowserAppTests(unittest.TestCase):
     def test_google_login_starts_openid_flow_with_nonce(self):
         storage = Mock()
         storage.oauth_configured = True
-        storage.authorization_url.return_value = "https://accounts.google.test/auth"
+        storage.authorization_url.return_value = (
+            "https://accounts.google.test/auth",
+            "pkce-verifier",
+        )
 
         with patch.dict(web_app.app.config, {"REQUIRE_GOOGLE_LOGIN": True}):
             with patch.object(web_app, "GoogleDriveStorage", return_value=storage):
@@ -278,6 +281,10 @@ class BrowserAppTests(unittest.TestCase):
         self.assertTrue(call_args.kwargs["nonce"])
         with self.client.session_transaction() as browser_session:
             self.assertEqual(browser_session["google_oauth_flow"], "login")
+            self.assertEqual(
+                browser_session["google_oauth_code_verifier"],
+                "pkce-verifier",
+            )
             self.assertEqual(
                 browser_session["google_oauth_nonce"],
                 call_args.kwargs["nonce"],
@@ -297,6 +304,7 @@ class BrowserAppTests(unittest.TestCase):
                 browser_session["google_oauth_state"] = state
                 browser_session["google_oauth_nonce"] = nonce
                 browser_session["google_oauth_flow"] = "login"
+                browser_session["google_oauth_code_verifier"] = "pkce-verifier"
             with patch.object(web_app, "GoogleDriveStorage", return_value=storage):
                 response = self.client.get(
                     f"/drive/callback?state={state}&code=authorization-code"
@@ -307,6 +315,10 @@ class BrowserAppTests(unittest.TestCase):
         storage.complete_authorization.assert_called_once()
         self.assertFalse(
             storage.complete_authorization.call_args.kwargs["persist_token"]
+        )
+        self.assertEqual(
+            storage.complete_authorization.call_args.kwargs["code_verifier"],
+            "pkce-verifier",
         )
         with self.client.session_transaction() as browser_session:
             self.assertEqual(browser_session["google_user"]["sub"], "google-user-id")
@@ -335,6 +347,7 @@ class BrowserAppTests(unittest.TestCase):
                         browser_session["google_oauth_state"] = state
                         browser_session["google_oauth_nonce"] = nonce
                         browser_session["google_oauth_flow"] = "drive"
+                        browser_session["google_oauth_code_verifier"] = "pkce-verifier"
                     with patch.object(
                         web_app,
                         "GoogleDriveStorage",
