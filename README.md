@@ -2,6 +2,8 @@
 
 A small local Paite-language chatbot with a command-line interface and a browser-based chat UI. It learns from conversation text and generates short replies with a smoothed trigram language model.
 
+**Live interface:** [Open Paite Khuak](https://paite-khuak.onrender.com). It runs on Render’s Free plan and may take 50 seconds or more to wake after inactivity. Google OAuth is currently in Testing, so only accounts added as test users can sign in; public access requires completing Google’s verification requirements.
+
 The dataset is collected from participants in local communities and tribal communities, with ages ranging from 16 to 21, including Zou and Paite communities.
 
 The project name combines **Paite**, the name of the Paite people/community, and **Khuak**, meaning “brain” in Paite: together, “Paite brain.”
